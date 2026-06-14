@@ -9,6 +9,9 @@ period-over-period variances in key line items.
 import argparse
 import pandas as pd
 import yfinance as yf
+import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
+import numpy as np
 
 
 LINE_ITEMS = [
@@ -99,6 +102,74 @@ def generate_narrative(ticker, variance_df, materiality_pct):
     return "\n".join(lines)
 
 
+def generate_charts(ticker, variance_df, materiality_pct):
+    labels = variance_df["line_item"].tolist()
+    dollar_vars = variance_df["dollar_variance"].tolist()
+    pct_vars = variance_df["pct_variance"].tolist()
+    current_vals = variance_df["current_value"].tolist()
+    prior_vals = variance_df["prior_value"].tolist()
+    current_period = variance_df["current_period"].iloc[0]
+    prior_period = variance_df["prior_period"].iloc[0]
+
+    colors_dollar = ["#d9534f" if v < 0 else "#5cb85c" for v in dollar_vars]
+    colors_pct = ["#d9534f" if v < 0 else "#5cb85c" for v in pct_vars]
+
+    fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+    fig.suptitle(
+        f"{ticker.upper()} — Quarterly Variance\n{prior_period} → {current_period}",
+        fontsize=14, fontweight="bold", y=1.02,
+    )
+
+    # Chart 1: Current vs Prior (grouped bars)
+    ax = axes[0]
+    x = np.arange(len(labels))
+    width = 0.35
+    bars_prior = ax.bar(x - width / 2, [v / 1e9 for v in prior_vals], width, label="Prior", color="#aec6cf")
+    bars_curr = ax.bar(x + width / 2, [v / 1e9 for v in current_vals], width, label="Current", color="#4a90d9")
+    ax.set_title("Current vs Prior ($B)")
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, rotation=20, ha="right", fontsize=8)
+    ax.tick_params(axis="x")
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"${v:.1f}B"))
+    ax.legend(fontsize=8)
+    ax.axhline(0, color="black", linewidth=0.5)
+
+    # Chart 2: Dollar variance
+    ax = axes[1]
+    bars = ax.bar(labels, [v / 1e9 for v in dollar_vars], color=colors_dollar)
+    ax.set_title("Dollar Variance ($B)")
+    ax.set_xticks(range(len(labels)))
+    ax.set_xticklabels(labels, rotation=20, ha="right", fontsize=8)
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"${v:.2f}B"))
+    ax.axhline(0, color="black", linewidth=0.8)
+    for bar, val in zip(bars, dollar_vars):
+        ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height(),
+                f"${val/1e9:.2f}B", ha="center",
+                va="bottom" if val >= 0 else "top", fontsize=7)
+
+    # Chart 3: % variance with materiality line
+    ax = axes[2]
+    bars = ax.bar(labels, pct_vars, color=colors_pct)
+    ax.axhline(materiality_pct, color="orange", linestyle="--", linewidth=1, label=f"+{materiality_pct:.0f}% threshold")
+    ax.axhline(-materiality_pct, color="orange", linestyle="--", linewidth=1, label=f"-{materiality_pct:.0f}% threshold")
+    ax.set_title("% Variance")
+    ax.set_xticks(range(len(labels)))
+    ax.set_xticklabels(labels, rotation=20, ha="right", fontsize=8)
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{v:.1f}%"))
+    ax.axhline(0, color="black", linewidth=0.8)
+    ax.legend(fontsize=7)
+    for bar, val in zip(bars, pct_vars):
+        ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height(),
+                f"{val:.1f}%", ha="center",
+                va="bottom" if val >= 0 else "top", fontsize=7)
+
+    plt.tight_layout()
+    chart_path = "variance_chart.png"
+    plt.savefig(chart_path, dpi=150, bbox_inches="tight")
+    plt.close()
+    return chart_path
+
+
 def main():
     parser = argparse.ArgumentParser(description="FP&A Variance Narrator")
     parser.add_argument("--ticker", default="MSFT", help="Stock ticker symbol (default: MSFT)")
@@ -117,7 +188,9 @@ def main():
         f.write(narrative)
 
     print("\n" + narrative)
-    print("\nFiles written: variance_report.csv, variance_narrative.txt")
+
+    chart_path = generate_charts(args.ticker, variance_df, MATERIALITY_THRESHOLD_PCT)
+    print(f"\nFiles written: variance_report.csv, variance_narrative.txt, {chart_path}")
 
 
 if __name__ == "__main__":
