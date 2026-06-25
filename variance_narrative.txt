@@ -1,9 +1,6 @@
-VARIANCE NARRATIVE: MSFT
+VARIANCE NARRATIVE: JPM
 ==================================================
 Comparing 2026-03-31 (current) vs 2025-12-31 (prior quarter)
 
-Total Revenue increased slightly by $1,613,000,000 (2.0%) quarter-over-quarter.
-Gross Profit increased slightly by $763,000,000 (1.4%) quarter-over-quarter.
-Operating Income increased slightly by $123,000,000 (0.3%) quarter-over-quarter.
-Net Income decreased significantly by $6,680,000,000 (17.4%) quarter-over-quarter. This variance exceeds the materiality threshold and warrants further review.
-Operating Expense increased slightly by $640,000,000 (3.8%) quarter-over-quarter.
+Total Revenue increased significantly by $4,037,000,000 (8.8%) quarter-over-quarter. This variance exceeds the materiality threshold and warrants further review.
+Net Income increased significantly by $3,469,000,000 (26.6%) quarter-over-quarter. This variance exceeds the materiality threshold and warrants further review.
